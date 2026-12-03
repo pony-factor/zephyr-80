@@ -66,6 +66,8 @@ case "$ZMK_REVISION" in
       python3 "$REPO_ROOT/scripts/apply-rgb-patches.py" "$WORKSPACE/zmk"
     fi ;;
 esac
+# Apply explicitly imported personal patches after the shared RGB changes.
+python3 "$REPO_ROOT/scripts/apply-config-patches.py" "$WORKSPACE"
 west zephyr-export
 # Keep the last complete firmware pair intact if either new half fails.
 OUTPUT="$(mktemp -d "$WORKSPACE/.firmware.XXXXXX")"
