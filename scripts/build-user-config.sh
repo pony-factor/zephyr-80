@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-IMPORT_ID="${1:?Usage: build-user-config.sh <import ID> [--rgb-patches]}"
+IMPORT_ID="${1:?Usage: build-user-config.sh <import ID> [--rgb-patches] [--install-tools]}"
 RGB_PATCHES=""
 INSTALL_TOOLS=false
 for argument in "$@"; do
@@ -20,10 +20,13 @@ fi
 WORKSPACE="$REPO_ROOT/user-config/$IMPORT_ID"
 [[ -f "$WORKSPACE/config/west.yml" ]] || { echo 'Imported configuration not found.' >&2; exit 1; }
 TOOLS_HOME="$HOME/Library/Application Support/Glove80 Mac/Tools"
-export PATH="$TOOLS_HOME/venv/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+# Set PATH again after provisioning to clear Bash's cached system executables.
+BUILD_PATH="$TOOLS_HOME/venv/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+export PATH="$BUILD_PATH"
 if "$INSTALL_TOOLS"; then
   # Installation only runs after explicit confirmation in the app.
   python3 "$REPO_ROOT/scripts/zephyr_tools.py" install-python "$WORKSPACE"
+  export PATH="$BUILD_PATH"
 fi
 for program in west cmake ninja; do
   command -v "$program" >/dev/null || {
@@ -46,7 +49,12 @@ fi
 export ZEPHYR_SDK_INSTALL_DIR="$(python3 "$REPO_ROOT/scripts/zephyr_tools.py" sdk-path "$WORKSPACE")"
 export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 if "$INSTALL_TOOLS"; then
-  python3 -m pip install --disable-pip-version-check -r "$WORKSPACE/zephyr/scripts/requirements.txt"
+  "$TOOLS_HOME/venv/bin/python3" -m pip install --disable-pip-version-check \
+    -r "$WORKSPACE/zephyr/scripts/requirements-base.txt"
+elif [[ "$(command -v west)" == "$TOOLS_HOME/venv/bin/west" ]] &&
+     ! python3 "$REPO_ROOT/scripts/zephyr_tools.py" check-python "$WORKSPACE"; then
+  echo "Zephyr Python packages are missing. Choose Install & Build or retry with --install-tools." >&2
+  exit 20
 fi
 # The bundled profiles use these pinned, supported upstream versions.
 ZMK_REVISION="$(git -C zmk rev-parse HEAD)"

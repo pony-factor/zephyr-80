@@ -63,7 +63,7 @@ To rerun a saved import from this repository's root:
 ./scripts/build-user-config.sh <import-ID> [--install-tools]
 ```
 
-Replace `<import-ID>` with the directory name under `user-config/`. The optional `--install-tools` flag explicitly authorizes dependency downloads; leave it off to use only existing dependencies.
+Replace `<import-ID>` with the directory name under `user-config/`. The optional `--install-tools` flag explicitly authorizes dependency downloads. Zephyr's Python build requirements are installed in the same private environment as west. Leave the flag off to use only existing dependencies.
 
 The builder applies the shared RGB patches automatically for the bundled pinned firmware revisions, as described below. Your imported `.patch` files are retained as source only and are not applied automatically. If your configuration needs them, prepare a manual build workspace, apply the shared RGB patches first and your patches afterward, then compile. The local build commands below show the manual workflow.
 
