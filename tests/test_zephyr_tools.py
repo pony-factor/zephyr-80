@@ -46,11 +46,24 @@ class ToolSetupTests(unittest.TestCase):
     def test_status_reuses_installed_tools_without_changes(self):
         sdk = self.sdk()
         with patch.object(tools, "sdk_candidate_paths", return_value=iter([sdk])), \
+             patch.object(tools, "tools_home", return_value=self.root / "tools"), \
              patch.object(tools, "command_available", return_value=True):
             state = tools.status(self.workspace)
         self.assertTrue(state["ready"])
         self.assertEqual(state["sdk"], str(sdk.resolve()))
         self.assertEqual(state["missing"], [])
+
+    def test_status_detects_incomplete_managed_python_setup(self):
+        managed_west = self.root / "tools/venv/bin/west"
+        managed_west.parent.mkdir(parents=True)
+        managed_west.touch()
+        sdk = self.sdk()
+        with patch.object(tools, "find_sdk", return_value=sdk), \
+             patch.object(tools, "managed_west", return_value=managed_west), \
+             patch.object(tools, "command_available", return_value=True):
+            state = tools.status(self.workspace)
+        self.assertFalse(state["ready"])
+        self.assertEqual(state["missing"], ["Zephyr Python packages"])
 
     def test_no_sdk_install_for_unsupported_zephyr(self):
         (self.workspace / "zephyr").mkdir()

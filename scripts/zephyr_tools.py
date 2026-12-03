@@ -96,9 +96,27 @@ def status(workspace):
     if not sdk:
         missing.append("Zephyr 3.5-compatible ARM SDK" if version == (3, 5)
                        else "SDK for the selected Zephyr revision")
+    if managed_west().is_file() and not zephyr_python_ready(workspace):
+        missing.append("Zephyr Python packages")
     return {"ready": not missing, "west": west_ok, "sdk": str(sdk) if sdk else None,
             "zephyr": ".".join(map(str, version)) if version else "not initialized",
             "missing": missing}
+
+
+def zephyr_python_ready(workspace):
+    requirements = workspace / "zephyr/scripts/requirements-base.txt"
+    if not requirements.is_file():
+        return False
+    python = managed_west().with_name("python3")
+    try:
+        result = subprocess.run(
+            [str(python), "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
+             "--dry-run", "--no-index", "-r", str(requirements)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
 
 
 def install_python_tools():
@@ -192,8 +210,8 @@ def install_sdk(workspace):
 
 
 def main(argv):
-    if len(argv) != 3 or argv[1] not in ("status", "sdk-path", "install-python", "install-sdk"):
-        print("Usage: zephyr_tools.py status|sdk-path|install-python|install-sdk <saved-import-directory>",
+    if len(argv) != 3 or argv[1] not in ("status", "sdk-path", "check-python", "install-python", "install-sdk"):
+        print("Usage: zephyr_tools.py status|sdk-path|check-python|install-python|install-sdk <saved-import-directory>",
               file=sys.stderr)
         return 2
     workspace = Path(argv[2]).resolve()
@@ -204,6 +222,8 @@ def main(argv):
     if argv[1] == "status":
         print(json.dumps(status(workspace), sort_keys=True))
         return 0
+    if argv[1] == "check-python":
+        return 0 if zephyr_python_ready(workspace) else 1
     if argv[1] == "sdk-path":
         selected = find_sdk(zephyr_version(workspace))
         if not selected:
