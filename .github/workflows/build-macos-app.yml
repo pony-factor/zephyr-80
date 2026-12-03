@@ -1,10 +1,10 @@
-name: Build Glove80 Mac
+name: Check macOS Compatibility
 on:
   push:
     branches: [main, community-rgb]
-    paths: ['macOS/**', 'firmware/factory/**', 'scripts/build-user-config.sh', 'scripts/zephyr_tools.py', 'tests/test_zephyr_tools.py', 'tests/test_zmk_config_importer.swift', '.github/workflows/build-macos-app.yml']
+    paths: ['macOS/**', 'firmware/factory/**', 'scripts/build-user-config.sh', 'scripts/zephyr_tools.py', 'scripts/apply-config-patches.py', 'scripts/apply-rgb-patches.py', 'patches/**', 'tests/test_zephyr_tools.py', 'tests/test_zmk_config_importer.swift', '.github/workflows/build-macos-app.yml']
   pull_request:
-    paths: ['macOS/**', 'firmware/factory/**', 'scripts/build-user-config.sh', 'tests/test_zmk_config_importer.swift', '.github/workflows/build-macos-app.yml']
+    paths: ['macOS/**', 'firmware/factory/**', 'scripts/build-user-config.sh', 'scripts/zephyr_tools.py', 'scripts/apply-config-patches.py', 'scripts/apply-rgb-patches.py', 'patches/**', 'tests/test_zephyr_tools.py', 'tests/test_zmk_config_importer.swift', '.github/workflows/build-macos-app.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build app
+      - name: Check local app build
         run: ./macOS/build-app.sh
       - name: Compile charging helper
         run: xcrun swiftc -framework CoreBluetooth macOS/Glove80BatteryReader.swift macOS/Glove80ChargeGuard.swift -o /tmp/Glove80ChargeGuard
@@ -23,9 +23,3 @@ jobs:
           /tmp/ImportTests
           bash -n scripts/build-user-config.sh
           python3 -m unittest discover -s tests -p 'test_zephyr_tools.py' -v
-      - name: Package app
-        run: ditto -c -k --keepParent 'macOS/Glove80 Flasher.app' Glove80-Flasher.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Glove80-Flasher
-          path: Glove80-Flasher.zip
