@@ -1,7 +1,10 @@
 """Offline regression tests for Glove80's opt-in Zephyr tool setup."""
+import difflib
 import importlib.util
 import io
 from pathlib import Path
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -95,6 +98,64 @@ class ToolSetupTests(unittest.TestCase):
         sdk = self.sdk("0.16.3")
         with patch.object(tools, "sdk_candidate_paths", return_value=iter([sdk])):
             self.assertEqual(tools.find_sdk((3, 5)), sdk.resolve())
+
+
+class ImportedPatchTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.workspace = Path(temporary.name)
+        self.zmk = self.workspace / "zmk"
+        self.zmk.mkdir()
+        subprocess.run(["git", "init", "-q", str(self.zmk)], check=True)
+        self.source = self.zmk / "rgb.h"
+        self.source.write_text("stock\n")
+        subprocess.run(["git", "-C", str(self.zmk), "add", "rgb.h"], check=True)
+        subprocess.run(["git", "-C", str(self.zmk), "-c", "user.name=Test", "-c",
+            "user.email=test@example.invalid", "commit", "-qm", "fixture"], check=True)
+        self.source.write_text("stock\nshared\n")
+        self.support = self.workspace / "config/support"
+        self.support.mkdir(parents=True)
+
+    def add_patch(self, name, before, after):
+        (self.support / name).write_text("".join(difflib.unified_diff(
+            before.splitlines(True), after.splitlines(True),
+            fromfile="a/rgb.h", tofile="b/rgb.h")))
+
+    def run_patches(self):
+        return subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] /
+            "scripts/apply-config-patches.py"), str(self.workspace)], capture_output=True, text=True)
+
+    def test_no_patches(self):
+        self.assertEqual(self.run_patches().returncode, 0)
+        self.assertEqual(self.source.read_text(), "stock\nshared\n")
+
+    def test_apply_and_retry_after_shared_patch(self):
+        self.add_patch("personal.patch", "stock\nshared\n", "stock\nshared\npersonal\n")
+        for expected in ("Applied imported", "already applied"):
+            result = self.run_patches()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(expected, result.stdout)
+            self.assertEqual(self.source.read_text(), "stock\nshared\npersonal\n")
+
+    def test_patches_apply_in_filename_order(self):
+        self.add_patch("20-second.patch", "stock\nshared\nfirst\n", "stock\nshared\nfirst\nsecond\n")
+        self.add_patch("10-first.patch", "stock\nshared\n", "stock\nshared\nfirst\n")
+        for expected in ("Applied imported", "already applied"):
+            result = self.run_patches()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.count(expected), 2)
+            self.assertEqual(self.source.read_text(), "stock\nshared\nfirst\nsecond\n")
+        self.assertEqual(subprocess.check_output(["git", "-C", str(self.zmk),
+            "diff", "--cached", "--name-only"], text=True), "")
+
+    def test_incompatible_patch_fails_without_changing_source(self):
+        self.add_patch("10-first.patch", "stock\nshared\n", "stock\nshared\nfirst\n")
+        self.add_patch("broken.patch", "different\n", "personal\n")
+        result = self.run_patches()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("broken.patch does not match", result.stderr)
+        self.assertEqual(self.source.read_text(), "stock\nshared\n")
 
 
 if __name__ == "__main__":

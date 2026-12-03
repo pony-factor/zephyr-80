@@ -65,7 +65,7 @@ To rerun a saved import from this repository's root:
 
 Replace `<import-ID>` with the directory name under `user-config/`. The optional `--install-tools` flag explicitly authorizes dependency downloads. Zephyr's Python build requirements are installed in the same private environment as west. Leave the flag off to use only existing dependencies.
 
-The builder applies the shared RGB patches automatically for the bundled pinned firmware revisions, as described below. Your imported `.patch` files are retained as source only and are not applied automatically. If your configuration needs them, prepare a manual build workspace, apply the shared RGB patches first and your patches afterward, then compile. The local build commands below show the manual workflow.
+The builder applies the shared RGB patches automatically for the bundled pinned firmware revisions, as described below. The builder then applies regular `.patch` files directly inside the imported `config/support/` folder to the ZMK checkout in filename order. Import only patches you trust: they become part of the firmware you build. A failed patch stops the build before either half is compiled, without partially applying the imported patch series. Retrying recognizes patches that have already been applied. Patches stored elsewhere are retained as source but are not automatically applied.
 
 Choose **Use Firmware…** to select the resulting `user-config/<import-ID>/firmware/` folder, then connect each half in bootloader mode. The selector also accepts any local folder containing `glove80_lh-zmk.uf2` and `glove80_rh-zmk.uf2`, without overwriting the repository's firmware files.
 
