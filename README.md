@@ -22,15 +22,17 @@ The helper sends Compose as the protocol marker, Kana for display awake, Num Loc
 
 The installer uses separate `Glove80 Mac` support/log directories and `io.github.JFWooten4.glove80-mac` service labels. It does not replace an older installation; disable any previous screen-sync service before installing this one so two helpers do not send conflicting reports.
 
-Two independent firmware profiles live under `config/`. The `stock` profile uses pinned MoErgo firmware and its built-in keymap. The `community-rgb` profile uses the pinned community RGB fork, an unchanged upstream keymap, and a neutral per-key map with all cells unlit. Lighting starts off in both profiles. Both profiles apply the shared color-independent RGB patches described below. No custom color effects are included.
+Two independent firmware profiles live under `config/`. The `stock` profile uses pinned MoErgo firmware and its built-in keymap. The `community-rgb` profile uses the pinned community RGB fork, the upstream typing layout, and a per-key palette. Lighting starts off in both profiles. Both profiles apply the shared color-independent RGB patches described below. No custom color effects are included.
 
-To verify lighting on a clean Community RGB configuration, use the keymap's
-`RGB_TOG` binding: the pinned Glove80 boards start in Swirl mode (effect 3)
-at 16% brightness, with lighting initially off. Use `RGB_EFF` to cycle to
-the per-key layer mode. The checked-in per-key map is intentionally black;
-to verify that mode, change a few `&ug 0x000000` cells in a copy to
-`&ug 0x0070FF`, build both halves from that same copy, and compare those keys
-against the unlit cells. Previously saved settings may select another effect.
+On Community RGB, hold **Magic** (the bottom-left key) and press **F4** to
+select the per-key layer effect directly. Release Magic to show the base layer:
+the function row is blue, the left and right home-row letters are teal and
+purple, and the six inner thumb keys are amber. Other base-layer keys remain
+unlit. A regular tap of Magic still shows status, not the per-key palette.
+**Magic + T** toggles RGB and **Magic + G** cycles effects. A fresh configuration
+still starts off; saved firmware settings may override the initial effect.
+For custom colors, edit the matching `&ug 0xRRGGBB` positions in the base map.
+The map follows the keymap's physical key order, not LED-strip order.
 
 The `community-rgb` branch provides the same clean starting point without importing history from another configuration. The firmware workflow builds both profiles for both halves. Download the two artifacts for the same profile and run, then copy their UF2 files and matching `build-status.json` into `firmware/`. The app checks build metadata against the checkout when it is present. These profiles do not include the optional screen-sync firmware protocol.
 
