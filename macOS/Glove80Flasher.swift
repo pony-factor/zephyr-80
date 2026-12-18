@@ -124,6 +124,10 @@ final class FlasherController: NSObject, NSApplicationDelegate {
         root.translatesAutoresizingMaskIntoConstraints = false
 
         let title = label("Glove80 Flasher", size: 26, weight: .bold)
+        let header = NSView()
+        header.translatesAutoresizingMaskIntoConstraints = false
+        title.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(title)
 
         commitLabel = label("Checking repository and local firmware…", size: 11, weight: .regular)
         commitLabel.textColor = .secondaryLabelColor
@@ -133,9 +137,24 @@ final class FlasherController: NSObject, NSApplicationDelegate {
             commitLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 34)
         ])
 
-        pullButton = NSButton(title: "Pull Repo", target: self, action: #selector(pullRepo))
+        let syncLabel = "Sync firmware repository"
+        let syncImage = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: syncLabel)
+            ?? NSImage(named: NSImage.refreshTemplateName) ?? NSImage()
+        pullButton = NSButton(image: syncImage, target: self, action: #selector(pullRepo))
         pullButton.bezelStyle = .rounded
-        pullButton.controlSize = .regular
+        pullButton.controlSize = .small
+        pullButton.toolTip = syncLabel + " (⌘R)"
+        pullButton.setAccessibilityLabel(syncLabel)
+        pullButton.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(pullButton)
+        NSLayoutConstraint.activate([
+            header.widthAnchor.constraint(equalToConstant: 640),
+            header.heightAnchor.constraint(equalTo: title.heightAnchor),
+            title.centerXAnchor.constraint(equalTo: header.centerXAnchor),
+            title.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            pullButton.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            pullButton.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+        ])
         pullButton.keyEquivalent = "r"
         pullButton.keyEquivalentModifierMask = [.command]
 
@@ -153,7 +172,7 @@ final class FlasherController: NSObject, NSApplicationDelegate {
         resumeButton.bezelStyle = .rounded
         useFirmwareButton = NSButton(title: "Use Firmware…", target: self, action: #selector(useFirmwareFolder))
         useFirmwareButton.bezelStyle = .rounded
-        let topButtons = NSStackView(views: [pullButton, importButton, resumeButton, useFirmwareButton, chargeGuardButton])
+        let topButtons = NSStackView(views: [importButton, resumeButton, useFirmwareButton, chargeGuardButton])
         topButtons.orientation = .horizontal
         topButtons.alignment = .centerY
         topButtons.spacing = 10
@@ -258,8 +277,8 @@ final class FlasherController: NSObject, NSApplicationDelegate {
             factoryButton.widthAnchor.constraint(equalTo: restoreButton.widthAnchor)
         ])
 
-        root.addArrangedSubview(title)
-        root.setCustomSpacing(6, after: title)
+        root.addArrangedSubview(header)
+        root.setCustomSpacing(6, after: header)
         root.addArrangedSubview(commitLabel)
         root.setCustomSpacing(8, after: commitLabel)
         root.addArrangedSubview(topButtons)
