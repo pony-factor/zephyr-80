@@ -134,7 +134,7 @@ final class ChargeGuardSettingsController: NSObject, NSWindowDelegate {
         }
 
         let hardwareNote = label(
-            "At the cutoff, Charge Guard requests USB power off so the keyboard can discharge while continuing over Bluetooth. USB data cannot stay active without VBUS on normal ports. If the current port cannot switch VBUS, use a compatible switched hub or unplug that charging lead.",
+            "Hardware required: Use a USB port that can switch its power independently. Verify it actually stops charging, not just USB data. Pair your Glove80 over Bluetooth before enabling Charge Guard so it stays usable when USB power is off. The app cannot add power switching to an unsupported hub.",
             size: 10.5,
             weight: .regular
         )
