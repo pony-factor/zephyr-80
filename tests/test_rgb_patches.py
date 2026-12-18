@@ -66,11 +66,13 @@ static int ext_power_enable(void *device) { powered = true; return 0; }
 static int ext_power_disable(void *device) { powered = false; return 0; }
 static void zmk_led_write_pixels(void) { writes++; }
 static int zmk_rgb_underglow_save_state(void) { return 0; }
+#if COMMUNITY
 static int zmk_rgb_underglow_transient_on(void);
 static int zmk_rgb_underglow_transient_off(void);
 #define UNDERGLOW_EFFECT_LAYER_INDICATORS 4
 static void zmk_rgb_underglow_set_layer(uint8_t layer, bool wakeup) { layer_refreshes++; zmk_rgb_underglow_transient_on(); }
 static uint8_t rgb_underglow_top_layer(void) { return 0; }
+#endif
 static bool activity_active = true, usb_powered = true;
 static int usb_status;
 static int zmk_activity_get_state(void) { return activity_active ? 1 : 0; }

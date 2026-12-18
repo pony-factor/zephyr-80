@@ -24,6 +24,14 @@ The installer uses separate `Glove80 Mac` support/log directories and `io.github
 
 Two independent firmware profiles live under `config/`. The `stock` profile uses pinned MoErgo firmware and its built-in keymap. The `community-rgb` profile uses the pinned community RGB fork, an unchanged upstream keymap, and a neutral per-key map with all cells unlit. Lighting starts off in both profiles. Both profiles apply the shared color-independent RGB patches described below. No custom color effects are included.
 
+To verify lighting on a clean Community RGB configuration, use the keymap's
+`RGB_TOG` binding: the pinned Glove80 boards start in Swirl mode (effect 3)
+at 16% brightness, with lighting initially off. Use `RGB_EFF` to cycle to
+the per-key layer mode. The checked-in per-key map is intentionally black;
+to verify that mode, change a few `&ug 0x000000` cells in a copy to
+`&ug 0x0070FF`, build both halves from that same copy, and compare those keys
+against the unlit cells. Previously saved settings may select another effect.
+
 The `community-rgb` branch provides the same clean starting point without importing history from another configuration. The firmware workflow builds both profiles for both halves. Download the two artifacts for the same profile and run, then copy their UF2 files and matching `build-status.json` into `firmware/`. The app checks build metadata against the checkout when it is present. These profiles do not include the optional screen-sync firmware protocol.
 
 For local builds, copy the selected profile to a separate workspace as `config/`, then run `west init -l config`, `west update`, `python3 <glove80-mac-checkout>/scripts/apply-rgb-patches.py <workspace>/zmk`, `west zephyr-export`, and `west build -s zmk/app -b glove80_lh -- -DZMK_CONFIG=<absolute-config-directory>`. Build the right half in another build directory using `-d build-rh -b glove80_rh`.
